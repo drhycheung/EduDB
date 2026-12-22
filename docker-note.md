@@ -151,7 +151,7 @@ services:
   app:               # the Flask application
     build: .         # build from the Dockerfile, not a published image
     environment:
-      DB_HOST: postgresql
+      PG_HOST: postgresql
       MONGO_HOST: mongo
     ...
 ```
@@ -164,7 +164,7 @@ A few details matter for teaching:
   from section 2.
 
 - **Service names are hostnames.** Inside the Compose network, each service is
-  reachable by its name: the app connects to PostgreSQL by writing `DB_HOST:
+  reachable by its name: the app connects to PostgreSQL by writing `PG_HOST:
   postgresql`, not by an IP address. Compose wires the networking so the names
   resolve.
 
@@ -214,7 +214,7 @@ postgresql:
     ...
 app:
   environment:
-    DB_PASSWORD: postgres         # ← the password the app uses to connect
+    PG_PASSWORD: postgres          # ← the password the app uses to connect
 ```
 
 Both lines must be set to the **same** new value, or the app will fail to
@@ -244,8 +244,8 @@ running PostgreSQL container instead:
 docker compose exec postgresql psql -U postgres -c "ALTER USER postgres PASSWORD 'new-password';"
 ```
 
-then make `DB_PASSWORD` match. In either case, keep `POSTGRES_PASSWORD` and
-`DB_PASSWORD` equal.
+then make `PG_PASSWORD` match. In either case, keep `POSTGRES_PASSWORD` and
+`PG_PASSWORD` equal.
 
 Note: MongoDB is configured **without** a password (`no authentication`), so
 there is nothing to change for it. And DuckDB is an in-process engine with no

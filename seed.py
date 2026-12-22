@@ -16,11 +16,11 @@ from pymongo import MongoClient
 DATA = os.path.join(os.path.dirname(__file__), "data")
 
 DB = dict(
-    host=os.environ.get("DB_HOST", "localhost"),
-    port=os.environ.get("DB_PORT", "5432"),
-    dbname=os.environ.get("DB_NAME", "edudb"),
-    user=os.environ.get("DB_USER", "postgres"),
-    password=os.environ.get("DB_PASSWORD", "postgres"),
+    host=os.environ.get("PG_HOST", "localhost"),
+    port=os.environ.get("PG_PORT", "5432"),
+    dbname=os.environ.get("PG_NAME", "edudb"),
+    user=os.environ.get("PG_USER", "postgres"),
+    password=os.environ.get("PG_PASSWORD", "postgres"),
 )
 
 
