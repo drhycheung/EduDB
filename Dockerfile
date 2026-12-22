@@ -14,6 +14,11 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Pre-download the DuckDB "postgres" extension now, so seed.py can export the
+# Parquet snapshot from PostgreSQL without needing the internet at first run.
+RUN python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL postgres'); c.close()"
+
+
 # Copy the application: the Flask app, the seed script, the schema and the
 # templates. The Parquet file is intentionally left out (.dockerignore) and is
 # regenerated inside the container when seed.py runs.

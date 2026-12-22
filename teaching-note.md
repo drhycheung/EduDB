@@ -171,7 +171,9 @@ altogether, but then the real-client lessons (connection strings, ports,
 DuckDB is a columnar SQL engine that runs *inside the Python process*. There is
 no server, no host, no port, and no password. In this demo it appears in two
 places: `seed.py` writes the Parquet file, and feature F9 reads it with
-`duckdb.connect()`.
+`duckdb.connect()`. In `seed.py` DuckDB also mounts PostgreSQL (via its `postgres`
+extension) to export the file from the live table — a small, real example of a
+federated query.
 
 Reasons it is used:
 
@@ -189,9 +191,10 @@ Reasons it is used:
 
 ### 3.3 Parquet: the columnar file format
 
-Parquet is a columnar file format. `seed.py` exports the attempt data to
-`data/attempts.parquet` using a DuckDB `COPY` statement. Feature F9 then reads
-that file.
+Parquet is a columnar file format. `seed.py` exports the attempt data from
+PostgreSQL — the live database — to `data/attempts.parquet` using DuckDB's
+`postgres` extension (a `COPY` statement that reads the running table and writes
+the file). Feature F9 then reads that file.
 
 Reasons it is used:
 
@@ -206,6 +209,10 @@ Reasons it is used:
 - **It models a real reporting pipeline.** The path — operational database,
   export a snapshot, analyse with a different engine — is how company reporting
   works, scaled up.
+- **It shows a real data lineage.** The Parquet file is a true snapshot of
+  PostgreSQL: `CSV → live PostgreSQL table → columnar file`. The file is not a
+  second read of the CSV, but an extract of the running database, which is how a
+  production analytics pipeline actually works.
 
 One teaching caution: the Parquet file is a *snapshot* taken at seed time. If new
 attempts are added to PostgreSQL later, F9 will not reflect them until `seed.py`

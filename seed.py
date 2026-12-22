@@ -62,12 +62,24 @@ def main():
         )
     print("Loaded", len(attempts), "attempts (plus six smaller tables).")
 
-    # Parquet copy for the DuckDB check (F9). DuckDB reads the CSV directly.
-    duckdb.connect().execute(
-        f"COPY (SELECT * FROM read_csv_auto('{os.path.join(DATA, 'Attempt.csv')}')) "
+    # Parquet snapshot for the DuckDB check (F9). Export the attempts straight
+    # from PostgreSQL — the live database — rather than reading the CSV again.
+    # This mirrors how a real analytics pipeline extracts a columnar snapshot
+    # from the operating (OLTP) database. DuckDB mounts the running PostgreSQL
+    # with its postgres extension and copies the table out to a Parquet file.
+    con = duckdb.connect()
+    con.execute("INSTALL postgres")
+    con.execute("LOAD postgres")
+    con.execute(
+        f"ATTACH 'host={DB['host']} port={DB['port']} dbname={DB['dbname']} "
+        f"user={DB['user']} password={DB['password']}' AS pg (TYPE postgres)"
+    )
+    con.execute(
+        f"COPY (SELECT * FROM pg.attempt) "
         f"TO '{os.path.join(DATA, 'attempts.parquet')}' (FORMAT PARQUET)"
     )
-    print("Wrote data/attempts.parquet for the DuckDB check.")
+    con.close()
+    print("Exported data/attempts.parquet from PostgreSQL (live database) for the DuckDB check.")
 
     # MongoDB: seed one remark document per learner for F7 (teacher remarks).
     mhost = os.environ.get("MONGO_HOST", "localhost")
