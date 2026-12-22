@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EduDB — static preview (not the running application)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --surface: #ffffff; --ink: #1f2933; --muted: #61707d;
+      --line: #e2e8ee; --accent: #2f6f8f; --accent-2: #1f7a8c;
+      --bar: #2f6f8f; --good: #2e7d57; --bad: #b4463a; --skip: #8a94a0;
+      --banner-bg: #fff8e6; --banner-line: #e6c879; --banner-ink: #6b4e00;
+      --radius: 10px; --shadow: 0 1px 3px rgba(31,41,51,.08), 0 1px 2px rgba(31,41,51,.06);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink); background: var(--bg); line-height: 1.5; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .banner { background: var(--banner-bg); border-bottom: 1px solid var(--banner-line); color: var(--banner-ink);
+      padding: .8rem 1.25rem; font-size: .9rem; }
+    .banner b { display: block; margin-bottom: .2rem; }
+    .appbar { background: var(--accent); color: #fff; padding: .6rem 1.25rem;
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.05rem; }
+    .brand .glyph { width: 26px; height: 26px; border-radius: 6px; background: #fff; color: var(--accent);
+      display: grid; place-items: center; font-weight: 800; font-size: .85rem; }
+    .pill { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); color: #fff;
+      font-size: .68rem; font-weight: 700; padding: .1rem .5rem; border-radius: 999px; letter-spacing: .03em;
+      text-transform: uppercase; }
+    nav.main { display: flex; gap: .9rem; flex-wrap: wrap; margin-left: auto; font-size: .9rem; }
+    nav.main a { color: rgba(255,255,255,.85); }
+    nav.main a:hover, nav.main a.active { color: #fff; text-decoration: none; font-weight: 700; }
+    nav.main a.active { border-bottom: 2px solid #fff; padding-bottom: 2px; }
+    .userchip { background: rgba(255,255,255,.15); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; }
+    main { max-width: 960px; margin: 1.5rem auto; padding: 0 1.25rem; }
+    .screen-head { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
+    .screen-head h1 { margin: 0; font-size: 1.35rem; }
+    .tag-preview { font-size: .68rem; font-weight: 700; color: var(--banner-ink); background: var(--banner-bg);
+      border: 1px solid var(--banner-line); border-radius: 999px; padding: .1rem .5rem; }
+    .sub { color: var(--muted); margin: .1rem 0 1rem; font-size: .92rem; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1rem 1.1rem 1.2rem; box-shadow: var(--shadow); margin-bottom: 1.25rem; }
+    .panel h2 { margin: .1rem 0 .7rem; font-size: 1.02rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    caption { caption-side: bottom; text-align: left; color: var(--muted); font-size: .8rem;
+      padding-top: .5rem; font-style: italic; }
+    th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; }
+    thead th { background: #eef3f6; }
+    tbody tr:nth-child(even) { background: #fafcfd; }
+    .note { color: var(--muted); font-size: .85rem; margin-top: .8rem; }
+    footer { max-width: 960px; margin: 0 auto 3rem; padding: 1rem 1.25rem; color: var(--muted); font-size: .82rem; }
+  </style>
+</head>
+<body>
+  <div class="banner"><b>Static preview. This is not the running application.</b>This page shows fixed copies of the EduDB screens. No database is connected. The working application runs on your own computer with Docker. Read the README for the setup steps.</div>
+  <header class="appbar">
+    <div class="brand"><span class="glyph">E</span> EduDB <span class="pill">Preview</span></div>
+    <nav class="main"><a href="myprogress.html" class="active">My progress</a><a href="myattempts.html">My attempts</a><a href="myremark.html">My remark</a><a href="login.html">Sign out</a><span class="userchip">Learner</span></nav>
+  </header>
+  <main>
+    <div class="screen-head"><h1>My progress</h1><span class="tag-preview">Learner view · static preview</span></div>
+    <p class="sub">Your own success rate on quiz 1 and quiz 2. Shown here: Learner 3.</p>
+    <div class="panel"><h2>Quiz progress</h2>
+      <table><caption>Rendered example with synthetic data. Values do not change. A learner sees only their own row.</caption>
+        <thead><tr><th>Learner</th><th>Quiz 1 rate</th><th>Quiz 2 rate</th></tr></thead>
+        <tbody><tr><td>Learner 3</td><td>33.3%</td><td>50.0%</td></tr></tbody>
+      </table>
+      <p class="note">In the running application this page shows only your own row; the teacher sees every learner.</p>
+    </div>
+  </main>
+  <footer>EduDB — demonstration learning analytics application for INT4087. Static preview with synthetic data;
+  not the running application. Supabase and Firebase host databases in lesson 4; they do not run this application.</footer>
+</body>
+</html>
