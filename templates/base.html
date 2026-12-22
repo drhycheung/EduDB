@@ -26,6 +26,8 @@
     nav.main a:hover, nav.main a.active { color: #fff; text-decoration: none; font-weight: 700; }
     nav.main a.active { border-bottom: 2px solid #fff; padding-bottom: 2px; }
     .userchip { background: rgba(255,255,255,.15); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; }
+    .role-tag { background: rgba(255,255,255,.15); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; font-weight: 700; }
+    .who { color: var(--muted); font-size: .85rem; }
     main { max-width: 960px; margin: 1.5rem auto; padding: 0 1.25rem; }
     .screen-head { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; }
     .screen-head h1 { margin: 0; font-size: 1.35rem; }
@@ -71,20 +73,31 @@
 <body>
   <header class="appbar">
     <div class="brand"><span class="glyph">E</span> EduDB</div>
+    {% if user %}
     <nav class="main">
-      <a href="/" {% if request.path == '/' %}class="active"{% endif %}>Dashboard</a>
-      <a href="/progress" {% if request.path == '/progress' %}class="active"{% endif %}>Progress</a>
-      <a href="/student" {% if request.path == '/student' %}class="active"{% endif %}>My attempts</a>
-      <a href="/search" {% if request.path == '/search' %}class="active"{% endif %}>Search</a>
-      <a href="/remarks" {% if request.path == '/remarks' %}class="active"{% endif %}>Remarks</a>
-      <a href="/chart" {% if request.path == '/chart' %}class="active"{% endif %}>Chart</a>
-      <a href="/parquet" {% if request.path == '/parquet' %}class="active"{% endif %}>Parquet</a>
-      {% if user %}<a href="/logout">Sign out</a><span class="userchip">{{ user.name }}</span>
-      {% else %}<a href="/login">Sign in</a>{% endif %}
+      {% if user.role == "teacher" %}
+        <a href="/dashboard" {% if request.path == '/dashboard' or request.path == '/' %}class="active"{% endif %}>Dashboard</a>
+        <a href="/progress" {% if request.path == '/progress' %}class="active"{% endif %}>Progress</a>
+        <a href="/student" {% if request.path == '/student' %}class="active"{% endif %}>Attempts</a>
+        <a href="/search" {% if request.path == '/search' %}class="active"{% endif %}>Search</a>
+        <a href="/remarks" {% if request.path == '/remarks' %}class="active"{% endif %}>Remarks</a>
+        <a href="/chart" {% if request.path == '/chart' %}class="active"{% endif %}>Chart</a>
+        <a href="/parquet" {% if request.path == '/parquet' %}class="active"{% endif %}>Parquet</a>
+      {% else %}
+        <a href="/progress" {% if request.path == '/progress' %}class="active"{% endif %}>My progress</a>
+        <a href="/student" {% if request.path == '/student' %}class="active"{% endif %}>My attempts</a>
+        <a href="/remarks" {% if request.path == '/remarks' %}class="active"{% endif %}>My remark</a>
+      {% endif %}
+      <a class="role-tag {{ user.role }}" href="#">{% if user.role == "teacher" %}Teacher{% else %}Learner{% endif %}</a>
+      <a href="/logout">Sign out</a>
     </nav>
+    {% endif %}
   </header>
   <main>
-    <div class="screen-head"><h1>{{ title }}</h1></div>
+    <div class="screen-head">
+      <h1>{{ title }}</h1>
+      {% if user %}<span class="who">{% if user.role == "teacher" %}Teacher — {{ user.name }}{% else %}{{ user.name }}{% endif %}</span>{% endif %}
+    </div>
     {% block body %}{% endblock %}
   </main>
   <footer>EduDB — demonstration learning analytics application for INT4087 (EdUHK). Runs locally with Docker and Flask.</footer>

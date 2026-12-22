@@ -201,7 +201,59 @@ installer.
 
 ---
 
-## 6. Useful commands (quick reference)
+## 6. Changing the database password
+
+The running app connects to PostgreSQL with the default user `postgres` and the
+default password `postgres`. To set a different password, change it in two
+places in `docker-compose.yml`:
+
+```yaml
+postgresql:
+  environment:
+    POSTGRES_PASSWORD: postgres   # ← the password PostgreSQL is created with
+    ...
+app:
+  environment:
+    DB_PASSWORD: postgres         # ← the password the app uses to connect
+```
+
+Both lines must be set to the **same** new value, or the app will fail to
+connect to the database.
+
+The trap that catches most people: `POSTGRES_PASSWORD` is read only the **first
+time the database volume is created**. Because the compose file stores the data
+in a named volume, PostgreSQL keeps using the old password even after you edit
+the file — the change simply never takes effect. As a result the app and the
+database disagree, and the "changed" password still refuses to work.
+
+The reliable way to change it is to **wipe the volume and start fresh**:
+
+```bash
+docker compose down -v        # delete the data volume (clean reset)
+# edit the two passwords in docker-compose.yml ...
+docker compose up --build -d  # re-initialise with the new password
+```
+
+The `-v` flag is what removes the old volume so PostgreSQL reads the new
+`POSTGRES_PASSWORD` on its next first start.
+
+If you want to keep the data and change only the password, run this inside the
+running PostgreSQL container instead:
+
+```bash
+docker compose exec postgresql psql -U postgres -c "ALTER USER postgres PASSWORD 'new-password';"
+```
+
+then make `DB_PASSWORD` match. In either case, keep `POSTGRES_PASSWORD` and
+`DB_PASSWORD` equal.
+
+Note: MongoDB is configured **without** a password (`no authentication`), so
+there is nothing to change for it. And DuckDB is an in-process engine with no
+server, so it has no password either.
+
+---
+
+## 7. Useful commands (quick reference)
 
 | Command | What it does |
 |---------|--------------|

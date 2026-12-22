@@ -21,6 +21,7 @@ import os           # reads environment variables and builds file paths
 import re           # splits question text into words for keyword search
 import secrets      # creates random, unguessable session identifiers
 from datetime import datetime  # stamps the time a document is edited
+from functools import wraps  # builds the access-control decorators below
 
 # Third-party libraries installed from requirements.txt.
 import duckdb       # reads the Parquet copy of the attempts table
@@ -106,6 +107,37 @@ def current_user():
     return SESSIONS.get(request.cookies.get("sid"))
 
 
+def login_required(view):
+    """Only let a signed-in user in. A signed-out visitor goes to the sign-in page.
+
+    This replaces the per-page "if not user: return redirect('/login')" checks,
+    so every protected page behaves the same way.
+    """
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user():
+            return redirect("/login")
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def teacher_required(view):
+    """Only let a teacher in. A learner is sent back to their own home page.
+
+    This keeps the role rule in one place instead of repeating it in every
+    template. F6 Search and F8/F9 Analytics are teacher-only demonstrations.
+    """
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if not user:
+            return redirect("/login")
+        if user["role"] != "teacher":
+            return redirect("/student")
+        return view(*args, **kwargs)
+    return wrapped
+
+
 def load_excerpts():
     """Read excerpts.csv and turn each row's eight v-columns into one vector.
 
@@ -157,7 +189,16 @@ def cosine(a, b):
 
 
 @app.route("/")
-def dashboard():  # F1 rate by question, F2 rate by topic
+def index():  # role-based landing page: teacher sees the dashboard, learner their own attempts
+    user = current_user()
+    if not user:
+        return redirect("/login")
+    return redirect("/dashboard" if user["role"] == "teacher" else "/student")
+
+
+@app.route("/dashboard")
+@teacher_required
+def dashboard():  # F1 rate by question, F2 rate by topic (teacher only)
     # Open one connection for this request.
     conn = get_conn()
 
@@ -182,12 +223,11 @@ def dashboard():  # F1 rate by question, F2 rate by topic
 
 
 @app.route("/progress")
+@login_required
 def progress():  # F3 progress per learner (window over quizzes)
     # A learner sees only their own row. A teacher sees every learner, so they
     # can spot who needs help. This is the same data, filtered by role.
     user = current_user()
-    if not user:
-        return redirect("/login")
     conn = get_conn()
     # Show each learner's success rate on quiz 1 and on quiz 2 side by side.
     # AVG(CASE WHEN ...) picks the attempts for one quiz, else ignores them.
@@ -210,11 +250,10 @@ def progress():  # F3 progress per learner (window over quizzes)
 
 
 @app.route("/student")
+@login_required
 def student_view():  # F4 learner sees own attempts; teacher sees all
     # If the visitor is not signed in, send them to the sign-in page.
     user = current_user()
-    if not user:
-        return redirect("/login")
     conn = get_conn()
     if user["role"] == "teacher":
         # A teacher may see every learner's attempts.
@@ -240,33 +279,51 @@ def student_view():  # F4 learner sees own attempts; teacher sees all
 @app.route("/login", methods=["GET", "POST"])
 def login():  # F5 sign-in, roles, one hash check
     if request.method == "POST":
-        # Read the submitted username and password from the form.
-        name, pw = request.form["username"], request.form["password"]
+        # Read the submitted username, password and chosen role from the form.
+        name = request.form.get("username", "")
+        pw = request.form.get("password", "")
+        chosen = request.form.get("role", "")
+        if chosen not in ("teacher", "learner"):
+            # The form always sends one of the two roles; treat anything else
+            # as a fresh sign-in page rather than guessing.
+            return render_template("login.html", user=None,
+                                   error="Please choose Teacher or Learner.")
         conn = get_conn()
         # Look up the user by display name. The %s keeps the name out of the
         # SQL command text, so a strange name cannot change the query.
         row = conn.execute("SELECT student_id, display_name, password_hash, password_salt FROM student "
                            "WHERE display_name = %s", [name]).fetchone()
         conn.close()
+        if not row:
+            return render_template("login.html", user=None, chosen=chosen,
+                                   error="No account found for that name and role.")
+        # The role chosen on the sign-in screen must match the account's own
+        # role, so a learner cannot pick "Teacher" and vice versa.
+        actual_role = "teacher" if row[1] == "Teacher" else "learner"
+        if actual_role != chosen:
+            return render_template("login.html", user=None, chosen=chosen,
+                                   error="That account is a %s, not a %s." % (actual_role, chosen))
         # Check the password without storing it. We hash the typed password with
         # the stored salt and compare it to the stored hash. The original
         # password is never saved, only the hash.
-        if row and make_hash(pw, row[3]) == row[2]:
+        if make_hash(pw, row[3]) == row[2]:
             # Create a new random session id and remember the user in memory.
             sid = secrets.token_hex(16)
             SESSIONS[sid] = {"user_id": row[0],
-                             "role": "teacher" if row[1] == "Teacher" else "learner",
+                             "role": actual_role,
                              "name": row[1]}
-            # Send the browser a cookie holding the session id, then go to the
-            # learner page.
-            resp = make_response(redirect("/student"))
+            # Send the browser a cookie holding the session id, then land on the
+            # right home page for the role: the teacher's dashboard, or the
+            # learner's own attempts.
+            resp = make_response(redirect("/dashboard" if actual_role == "teacher" else "/student"))
             resp.set_cookie("sid", sid)
             return resp
         # Wrong name or wrong password. We return the same message for both so
         # an attacker cannot tell which one was wrong.
-        return "Wrong username or password", 401
-    # GET request: show the sign-in form.
-    return render_template("login.html", user=current_user())
+        return render_template("login.html", user=None, chosen=chosen,
+                               error="Wrong password for that account.")
+    # GET request: show the sign-in form, with no role pre-selected.
+    return render_template("login.html", user=current_user(), chosen=None, error=None)
 
 
 @app.route("/logout")
@@ -279,6 +336,7 @@ def logout():
 
 
 @app.route("/search")
+@teacher_required
 def search():  # F6 keyword and vector retrieval over excerpts; the retrieval stage of RAG
     # F6 is the retrieval stage of Retrieval-Augmented Generation (RAG): a model
     # would read the excerpts below to answer the question. This demo shows the
@@ -316,12 +374,11 @@ def search():  # F6 keyword and vector retrieval over excerpts; the retrieval st
 
 
 @app.route("/remarks", methods=["GET", "POST"])
+@login_required
 def remarks():  # F7 teacher remarks on each learner, stored in MongoDB
     # Only a signed-in user may open this page. Teachers add remarks; learners
     # read only their own. This keeps the writing role with the teacher.
     user = current_user()
-    if not user:
-        return redirect("/login")
     try:
         coll = get_mongo()
     except Exception:
@@ -372,7 +429,8 @@ def remarks():  # F7 teacher remarks on each learner, stored in MongoDB
 
 
 @app.route("/chart", methods=["GET", "POST"])
-def chart():  # F8 interactive chart without JavaScript
+@teacher_required
+def chart():  # F8 interactive chart without JavaScript (teacher only)
     # The chosen topic comes from the form (after a click) or the web address.
     # The default is topic 1 so the first view shows something.
     topic = request.form.get("topic_id") or request.args.get("topic_id", "1")
@@ -391,7 +449,8 @@ def chart():  # F8 interactive chart without JavaScript
 
 
 @app.route("/parquet")
-def parquet():  # F9 same rate read from a Parquet file with DuckDB
+@teacher_required
+def parquet():  # F9 same rate read from a Parquet file with DuckDB (teacher only)
     # DuckDB can read a Parquet file directly, without PostgreSQL. We compute the
     # same overall success rate as elsewhere to show the file holds the same
     # data. The path is built from the DATA folder so it works on any computer.
