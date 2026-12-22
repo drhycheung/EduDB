@@ -1,12 +1,15 @@
 # EduDB
 
 A minimal, server-side learning analytics demo for **INT4087 — Web Database
-Applications for Data Analytics** (EdUHK). The whole application is one Flask file with nine
-features (F1–F9). It uses PostgreSQL for the facts, MongoDB for the teacher
-remarks, and DuckDB to read a columnar Parquet copy of the attempts. DuckDB is
-an in-process analytical engine: feature F9 uses it to answer the same question
-as the live dashboard, but from a file instead of the running database, which
-shows the analytics (OLAP) half of the course. It uses no JavaScript: every
+Applications for Data Analytics** (EdUHK), run entirely in Docker. One
+`docker compose up` command starts the whole stack: the Flask app, PostgreSQL and
+MongoDB — no Python install or manual database setup required. The whole
+application is one Flask file with nine features (F1–F9). It uses PostgreSQL for
+the facts, MongoDB for the teacher remarks, and DuckDB to read a columnar
+Parquet copy of the attempts. DuckDB is an in-process analytical engine: feature
+F9 uses it to answer the same question as the live dashboard, but from a file
+instead of the running database, which shows the analytics (OLAP) half of the
+course. It uses no JavaScript: every
 number on the screen comes from a server-side SQL query (PostgreSQL for F1–F5
 and F8, DuckDB for F9). The only non-SQL data is the teacher remarks in F7
 (MongoDB) and the reading matches in F6 (a CSV file).

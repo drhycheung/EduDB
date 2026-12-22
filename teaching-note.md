@@ -3,7 +3,9 @@
 This note explains the design choices behind the EduDB demonstration application.
 It is written for the teacher and for students who want to understand the *why*,
 not only the *how*. The course is **INT4087 — Web Database Applications for Data
-Analytics** (EdUHK). To run the application, see [README.md](README.md).
+Analytics** (EdUHK). To run the application, see [README.md](README.md); for
+what Docker, the Dockerfile and docker-compose.yml do, see
+[docker-note.md](docker-note.md).
 
 ---
 
@@ -24,9 +26,9 @@ Consequences:
 - There is **no object-relational mapper**. SQL stays visible as plain text
   inside the Python code, so students see the exact query that produced each
   table.
-- The demo runs **two local database containers** (PostgreSQL and MongoDB), and
-  it makes **no call to the public internet at runtime** — it only talks to those
-  local containers and reads a local file. It works offline once the Docker
+- The demo runs in **Docker containers** (the Flask app, PostgreSQL and MongoDB),
+  and it makes **no call to the public internet at runtime** — it only talks to
+  those local containers and reads a local file. It works offline once the Docker
   images are downloaded.
 - All data is **synthetic**. No real student name or student number appears
   anywhere. This is a data-preparation rule, not an accident.
@@ -135,22 +137,25 @@ This section explains the three supporting technologies and why each earns a
 place in the demo. The short theme is the same as section 2: choose the right
 tool for the job.
 
-### 3.1 Docker: one command runs two real databases
+### 3.1 Docker: one command runs the whole stack
 
-`docker compose up -d` starts two database servers — PostgreSQL 16 and MongoDB 7
-— each in its own container, each with a named volume for storage.
+`docker compose up -d` starts three containers: the Flask app, PostgreSQL 16 and
+MongoDB 7 — each with its own named volume for the databases. (The *how* behind
+the image, the `Dockerfile` and the Compose file is explained in
+[docker-note.md](docker-note.md).)
 
 Reasons it is used:
 
 - **Identical environment for every student.** macOS, Windows, and Linux all run
-  the same PostgreSQL 16 and MongoDB 7. This removes the "works on my machine"
-  problem that appears when students install database servers by hand.
+  the same Flask app, PostgreSQL 16 and MongoDB 7. This removes the "works on my
+  machine" problem that appears when students install programs by hand.
 - **No system-level install.** A database server normally needs services, ports,
-  and data directories. Docker bundles them; the only prerequisite is Docker
+  and data directories, and a Flask app normally needs a Python environment.
+  Docker bundles all of them into containers; the only prerequisite is Docker
   Desktop. It also avoids clashing with any database already installed.
-- **Clean, repeatable teardown.** `docker compose down` stops both servers;
-  `docker compose down -v` wipes the data for a clean reset, and re-running
-  `seed.py` returns the demo to a known state.
+- **Clean, repeatable teardown.** `docker compose down` stops the whole stack;
+  `docker compose down -v` wipes the data for a clean reset, and re-running the
+  app seeds the demo back to a known state.
 - **It makes polyglot persistence real.** Running a relational engine and a
   document engine side by side, from one compose file, mirrors a production
   multi-database stack and supports the L06 NoSQL lesson.
