@@ -62,9 +62,11 @@ flowchart TB
     Duck -->|"file read"| PQ
 ```
 
-PostgreSQL and MongoDB run in Docker containers. The CSV and Parquet files stay
-in the project folder. DuckDB runs inside the Python process. `seed.py` creates
-the tables, loads the sample rows and remarks, and writes the Parquet snapshot.
+PostgreSQL, MongoDB and the Flask app all run in Docker containers. The CSV and
+Parquet files stay in the project folder inside the app container. DuckDB runs
+inside the Python (Flask) process. `seed.py` runs automatically when the app
+container starts: it creates the tables, loads the sample rows and remarks, and
+writes the Parquet snapshot.
 
 PostgreSQL answers the SQL questions in F1 to F5 and F8. MongoDB stores one
 remark document per learner in F7. The CSV file supplies the reading excerpts
@@ -135,68 +137,36 @@ NoSQL lesson. See [teaching-note.md](teaching-note.md), section 2.2.
 
 ## Before you start
 
-Install these once. (They are free.)
+Install this once. (It is free.) You do **not** need Python or Git installed;
+everything runs inside containers.
 
-- **Python 3.9 or newer** — https://www.python.org/downloads/
-  Check: `python3 --version` (macOS / Linux) or `python --version` (Windows)
 - **Docker Desktop** — https://www.docker.com/products/docker-desktop/
-  Check: `docker --version`
+  Check: `docker --version` (also `docker compose version`)
   After installing, **open Docker Desktop and wait until the whale icon in the
-  menu bar stops moving** (the engine is ready). `docker compose up -d` fails
-  with "Cannot connect to the Docker daemon" if Docker is not running.
-- **Git** — https://git-scm.com/downloads
-  Check: `git --version`
+  menu bar stops moving** (the engine is ready). `docker compose up` fails with
+  "Cannot connect to the Docker daemon" if Docker is not running.
 
 On macOS, AirPlay Receiver can hold port 5000. We use port **5055** instead,
-on every platform, so the instructions below are identical for macOS and
+on every platform, so the instructions below are identical for macOS, Linux and
 Windows. You do not need to change anything for AirPlay.
 
-## Run locally
+## Run locally (Docker)
 
-### macOS and Linux
-
-Open a terminal in an empty folder and run this whole block. The `#` notes are
-comments — you can copy the block as it is; the shell ignores them. The nine
-steps download the project, create an isolated Python environment, start the two
-databases with Docker, load the sample data, and launch the web app.
+One command starts the whole application — the Flask app, PostgreSQL and
+MongoDB. It builds the app image on first run, then starts all three containers.
+The app container seeds the databases automatically before serving pages.
 
 ```bash
 git clone https://github.com/drhycheung/EduDB.git   # 1. download the project from GitHub
 cd EduDB                                            # 2. enter the project folder
-python3 -m venv .venv                               # 3. create an isolated Python environment
-source .venv/bin/activate                           # 4. switch the terminal into that environment
-pip install -r requirements.txt                     # 5. install the required Python packages
-cp .env.example .env                                # 6. create your local settings file
-docker compose up -d                                # 7. start PostgreSQL and MongoDB in containers
-python seed.py                                     # 8. load the synthetic sample data into the databases
-flask run --port 5055                              # 9. start the web application
+docker compose up --build -d                        # 3. build and start every part
 ```
 
 Then open http://localhost:5055 in your browser.
 
-### Windows
-
-Open **Command Prompt** (or PowerShell) in an empty folder and run this whole
-block. The nine steps are the same as the macOS block above (the `#` notes there
-explain each one); only three commands differ, as noted at the end.
-
-```cmd
-git clone https://github.com/drhycheung/EduDB.git
-cd EduDB
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
-docker compose up -d
-python seed.py
-flask run --port 5055
-```
-
-Then open http://localhost:5055 in your browser.
-
-(The only differences from the macOS block are `python` instead of `python3`,
-`copy` instead of `cp`, and `.venv\Scripts\activate` instead of
-`source .venv/bin/activate`.)
+The first run builds the image and downloads the PostgreSQL and MongoDB images,
+so it takes a few minutes. A later run is faster: `docker compose up -d` (no
+`--build`) reuses the cached image.
 
 ## Why port 5055?
 
@@ -205,19 +175,19 @@ uses port 5000, which makes the local app fail to start. We use **5055** on
 every platform so the steps are the same whether or not that conflict exists,
 and whether you are on macOS or Windows.
 
-## Stop the database
+## Stop the application
 
-The application uses two containers started by `docker compose`: **PostgreSQL**
-and **MongoDB**. Both are managed together.
+The whole application runs in three containers managed by `docker compose`:
+**Flask app**, **PostgreSQL** and **MongoDB**.
 
-When you are done, stop both containers:
+When you are done, stop all of them:
 
 ```bash
 docker compose down
 ```
 
-This stops PostgreSQL and MongoDB, but keeps their data in Docker volumes for
-next time. Closing Docker Desktop also stops both containers (and they restart
+This stops all three containers, but keeps the database data in Docker volumes
+for next time. Closing Docker Desktop also stops everything (and it restarts
 when you open Docker Desktop and run `docker compose up -d` again). To also
 delete the stored data (a clean reset), add the volume flag:
 
@@ -239,10 +209,11 @@ learner views.
 EduDB/
   app.py            # the whole application (one file)
   schema.sql        # table definitions
-  seed.py           # loads the synthetic data
+  seed.py           # loads the synthetic data (runs inside the container)
   data/             # CSV data files and remarks.json (MongoDB seed)
   templates/        # Jinja2 HTML templates
-  docker-compose.yml# starts PostgreSQL and MongoDB
+  Dockerfile        # builds the Flask app image
+  docker-compose.yml# starts the app, PostgreSQL and MongoDB
   requirements.txt  # Python packages
   docs/             # static preview published with GitHub Pages
 ```
@@ -255,13 +226,15 @@ example, a long random string) so session cookies cannot be forged.
 
 ## Troubleshooting
 
-- **`flask: command not found`** — your virtual environment is not active. Run
-  `source .venv/bin/activate` (macOS / Linux) or `.venv\Scripts\activate`
-  (Windows) first.
-- **`ModuleNotFoundError`** — install the packages with
-  `pip install -r requirements.txt` inside the active environment. Use the
-  environment's own `python`/`pip`, not a system one.
-- **Database errors on start** — make sure Docker is running and
-  `docker compose up -d` finished without error.
+- **`Cannot connect to the Docker daemon`** — Docker Desktop is not running.
+  Open it and wait for the whale icon to settle, then run
+  `docker compose up --build -d` again.
+- **`ModuleNotFoundError` / `flask: command not found`** — you are running the
+  app on the host instead of in a container. Use `docker compose` (above); the
+  host does not need Flask installed.
+- **Database errors on start** — the app container starts only after the
+  database containers report healthy, and it seeds the data itself. If a page
+  shows a database error, run `docker compose logs app` to see the seed output.
 - **Port already in use** — we use 5055; if something else holds it, stop that
-  program or change `--port 5055` to another free port and open that instead.
+  program or change the `5055:5055` mapping in `docker-compose.yml` to another
+  host port.

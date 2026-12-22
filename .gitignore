@@ -12,3 +12,6 @@ data/*.parquet
 
 # Editor and OS files
 .DS_Store
+
+# WorkBuddy local workspace data
+.workbuddy/
