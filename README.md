@@ -152,21 +152,29 @@ Windows. You do not need to change anything for AirPlay.
 
 ## Run locally (Docker)
 
-One command starts the whole application — the Flask app, PostgreSQL and
-MongoDB. It builds the app image on first run, then starts all three containers.
-The app container seeds the databases automatically before serving pages.
+Copy these three lines into a terminal. They contain no comments, so you can
+paste them all at once and they run in order.
 
 ```bash
-git clone https://github.com/drhycheung/EduDB.git   # 1. download the project from GitHub
-cd EduDB                                            # 2. enter the project folder
-docker compose up --build -d                        # 3. build and start every part
+git clone https://github.com/drhycheung/EduDB.git
+cd EduDB
+docker compose up --build -d
 ```
+
+Step by step: the first line downloads the project from GitHub, the second
+enters the project folder, and the third builds the app image (if needed) and
+starts all three containers — the Flask app, PostgreSQL and MongoDB. The app
+container seeds the databases automatically before serving pages.
 
 Then open http://localhost:5055 in your browser.
 
 The first run builds the image and downloads the PostgreSQL and MongoDB images,
 so it takes a few minutes. A later run is faster: `docker compose up -d` (no
 `--build`) reuses the cached image.
+
+For an explanation of what Docker, the `Dockerfile` and `docker-compose.yml`
+actually do — and why students do not need Python installed — read
+[docker-note.md](docker-note.md).
 
 ## Why port 5055?
 
@@ -195,6 +203,36 @@ delete the stored data (a clean reset), add the volume flag:
 docker compose down -v
 ```
 
+## Remove images and pull again
+
+Normally you reuse the images and data you already have. To delete the local
+images and download them fresh, run two commands:
+
+```bash
+docker compose down -v --rmi all
+docker compose up --build -d
+```
+
+What each part does:
+
+- `down` stops and removes the containers.
+- `-v` also deletes the database data volumes (a clean reset).
+- `--rmi all` removes the images too — the app image and the PostgreSQL and
+  MongoDB images.
+- The following `up --build -d` rebuilds the app image and re-pulls PostgreSQL
+  and MongoDB from Docker Hub.
+
+If you only want to refresh the two database images (and keep your data), pull
+them without removing anything:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+`docker compose pull` re-downloads the PostgreSQL and MongoDB images; it leaves
+the app image and your data untouched.
+
 ## Sample accounts
 
 The application has one teacher and six learners. The exact usernames and
@@ -214,6 +252,8 @@ EduDB/
   templates/        # Jinja2 HTML templates
   Dockerfile        # builds the Flask app image
   docker-compose.yml# starts the app, PostgreSQL and MongoDB
+  docker-note.md    # explains Docker, the Dockerfile and Compose
+  teaching-note.md  # the design rationale, mapped to the lessons
   requirements.txt  # Python packages
   docs/             # static preview published with GitHub Pages
 ```
