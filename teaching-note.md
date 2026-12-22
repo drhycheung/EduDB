@@ -278,9 +278,6 @@ labelled as a preview, not as the running application, on purpose.
 The demo is deliberately small. The course still covers these topics; the demo
 only models some of them.
 
-- **Hosted cloud databases.** Supabase (hosted PostgreSQL) and Firebase Cloud
-  Firestore (hosted document database) appear in L04 as a demonstration. The local
-  EduDB app does not use them.
 - **Vector extensions and embedding models.** L06 explains how embeddings are
   produced. The demo uses hand-authored concept vectors and plain-Python cosine
   similarity, so no model or key is needed at runtime.
